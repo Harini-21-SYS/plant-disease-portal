@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriNanban – AI Plant Disease Detection</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js"></script>
+
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:    #3ddc84;
+      --green-dk: #1fa85a;
+      --cream:    #f5f0e8;
+      --dark:     #0a1207;
+      --glass:    rgba(10, 18, 7, 0.55);
+      --border:   rgba(61, 220, 132, 0.25);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      color: #e8f5e9;
+      background: var(--dark);
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--dark); }
+    ::-webkit-scrollbar-thumb { background: var(--green-dk); border-radius: 3px; }
+
+    /* ===== HERO BG ===== */
+    #home {
+      position: relative;
+      height: 100vh;           /* exactly one screen — no scrolling needed */
+      background:
+        linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(38, 54, 32, 0.88) 100%),
+        url('images/img3.jpg') center/cover no-repeat fixed;
+    }
+
+    /* ===== LANGUAGE BAR ===== */
+    .lang-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1100;
+      height: 36px;
+      background: rgba(5, 10, 5, 0.95);
+      border-bottom: 1px solid rgba(61,220,132,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 6vw;
+      gap: 10px;
+    }
+
+    .lang-bar label {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(232,245,233,0.45);
+    }
+
+    .lang-bar select {
+      background: rgba(61,220,132,0.08);
+      border: 1px solid rgba(61,220,132,0.25);
+      border-radius: 6px;
+      color: var(--green);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .lang-bar select:hover,
+    .lang-bar select:focus {
+      border-color: var(--green);
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      position: fixed;
+      top: 36px; left: 0; right: 0;  /* pushed down by lang-bar height */
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6vw;
+      height: 72px;
+      background: rgba(5, 10, 5, 0.6);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.4s;
+    }
+
+    nav.scrolled { background: rgba(5, 10, 5, 0.95); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand svg {
+      width: 36px; height: 36px;
+      filter: drop-shadow(0 0 8px var(--green));
+    }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-name span { color: var(--green); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: rgba(232, 245, 233, 0.8);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      position: relative;
+      padding-bottom: 4px;
+      transition: color 0.3s;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 2px;
+      background: var(--green);
+      border-radius: 2px;
+      transition: width 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .nav-links a:hover { color: var(--green); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* Hamburger */
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 6px;
+    }
+    .hamburger span {
+      display: block;
+      width: 26px; height: 2px;
+      background: var(--green);
+      border-radius: 2px;
+      transition: all 0.3s;
+    }
+
+    /* ===== HERO ===== */
+    .hero-content {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;            /* fill full viewport - no scrolling needed */
+      text-align: center;
+      padding: 10px 6vw 60px; /* 36px lang-bar + 72px nav = 108px top offset */
+      box-sizing: border-box;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(61,220,132,0.12);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 18px;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 2rem;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.4); }
+    }
+
+    .hero-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 4.5vw, 4rem);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #fff;
+      max-width: 820px;
+      margin-bottom: 1rem;
+    }
+
+    .hero-heading em {
+      font-style: italic;
+      color: var(--green);
+      position: relative;
+    }
+
+    .hero-sub {
+      font-size: 1rem;
+      color: rgba(232,245,233,0.65);
+      max-width: 520px;
+      line-height: 1.7;
+      margin-bottom: 1.6rem;
+    }
+
+    .btn-find {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--green);
+      color: var(--dark);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 16px 40px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+      box-shadow: 0 0 0 0 rgba(61,220,132,0.5);
+    }
+
+    .btn-find::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #5fffa8, var(--green));
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+
+    .btn-find span { position: relative; z-index: 1; }
+
+    .btn-find:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 12px 40px rgba(61,220,132,0.45);
+    }
+
+    .btn-find:hover::before { opacity: 1; }
+
+    .btn-find:active { transform: translateY(0) scale(0.98); }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: rgba(232,245,233,0.4);
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--green), transparent);
+      animation: scrollLine 1.8s ease infinite;
+    }
+
+    @keyframes scrollLine {
+      0% { opacity: 0; transform: scaleY(0); transform-origin: top; }
+      50% { opacity: 1; transform: scaleY(1); }
+      100% { opacity: 0; transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    /* ===== SECTIONS ===== */
+    section { padding: 100px 6vw; }
+
+    .section-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 1.5rem;
+      line-height: 1.15;
+    }
+
+    /* ===== ABOUT ===== */
+    #about {
+      background: linear-gradient(135deg, #0d1c0d 0%, #071207 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #about::before {
+      content: '';
+      position: absolute;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(61,220,132,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .about-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .about-text p {
+      color: rgba(232,245,233,0.72);
+      line-height: 1.9;
+      font-size: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .why-portal {
+      background: rgba(61,220,132,0.06);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+    }
+
+    .why-portal h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      color: var(--green);
+      margin-bottom: 1.5rem;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 1.2rem;
+    }
+
+    .feature-icon {
+      width: 38px; height: 38px;
+      flex-shrink: 0;
+      background: rgba(61,220,132,0.15);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .feature-item p {
+      font-size: 0.92rem;
+      color: rgba(232,245,233,0.75);
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .feature-item strong { color: #e8f5e9; }
+
+    .stat-row {
+      display: flex;
+      gap: 32px;
+      margin-top: 2rem;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--green);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: rgba(232,245,233,0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ===== CONTACT ===== */
+    #contact {
+      background: #070f07;
+      position: relative;
+    }
+
+    .contact-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .contact-inner .section-title { margin-bottom: 0.5rem; }
+
+    .contact-inner .sub {
+      color: rgba(232,245,233,0.55);
+      margin-bottom: 3rem;
+      font-size: 1rem;
+    }
+
+    .contact-form {
+      background: rgba(61,220,132,0.04);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 40px;
+      text-align: left;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 22px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(232,245,233,0.55);
+      margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(61,220,132,0.2);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: #e8f5e9;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--green);
+      background: rgba(61,220,132,0.06);
+      box-shadow: 0 0 0 3px rgba(61,220,132,0.12);
+    }
+
+    .form-group textarea { resize: vertical; min-height: 120px; }
+
+    .btn-submit {
+      width: 100%;
+      background: var(--green);
+      color: var(--dark);
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(61,220,132,0.4);
+    }
+
+    .btn-submit:active { transform: translateY(0); }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: #040b04;
+      border-top: 1px solid var(--border);
+      padding: 60px 6vw 30px;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 48px;
+      margin-bottom: 48px;
+    }
+
+    .footer-brand .brand-name {
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .footer-brand p {
+      font-size: 0.88rem;
+      color: rgba(232,245,233,0.5);
+      line-height: 1.8;
+      max-width: 280px;
+    }
+
+    .footer-col h4 {
+      font-size: 0.78rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 1.2rem;
+    }
+
+    .footer-col ul { list-style: none; }
+
+    .footer-col li { margin-bottom: 0.7rem; }
+
+    .footer-col a {
+      color: rgba(232,245,233,0.5);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.3s;
+    }
+
+    .footer-col a:hover { color: var(--green); }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-bottom p {
+      font-size: 0.8rem;
+      color: rgba(232,245,233,0.35);
+    }
+
+    .social-links {
+      display: flex;
+      gap: 12px;
+    }
+
+    .social-links a {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(61,220,132,0.2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: rgba(232,245,233,0.55);
+      font-size: 0.85rem;
+      transition: all 0.3s;
+    }
+
+    .social-links a:hover {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(61,220,132,0.08);
+    }
+
+    /* ===== BACK TO TOP ===== */
+    #backTop {
+      position: fixed;
+      bottom: 36px; right: 36px;
+      width: 48px; height: 48px;
+      background: var(--green);
+      color: var(--dark);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: opacity 0.35s, transform 0.35s, box-shadow 0.3s;
+      z-index: 998;
+      box-shadow: 0 4px 20px rgba(61,220,132,0.3);
+    }
+
+    #backTop.visible {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    #backTop:hover {
+      box-shadow: 0 8px 30px rgba(61,220,132,0.55);
+      transform: translateY(-4px);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 900px) {
+      .about-inner { grid-template-columns: 1fr; gap: 40px; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; flex-direction: column; position: absolute; top: 72px; left: 0; right: 0; background: rgba(5,10,5,0.97); padding: 20px 6vw; gap: 1.2rem; }
+      nav { top: 36px; }
+      .nav-links.open { display: flex; }
+      .hamburger { display: flex; }
+      .form-row { grid-template-columns: 1fr; }
+      .footer-top { grid-template-columns: 1fr; }
+      .footer-bottom { flex-direction: column; gap: 16px; text-align: center; }
+      .contact-form { padding: 28px 20px; }
+      .stat-row { gap: 18px; }
+    }
+
+    /* ===== INDIC LANGUAGE FONT ADJUSTMENTS ===== */
+    /* Applied when body has .lang-indic class */
+
+    /* Prevent ALL content from exceeding viewport width */
+    body.lang-indic,
+    body.lang-indic * {
+      max-width: 100%;
+    }
+
+    body.lang-indic .hero-content {
+      width: 100%;
+      overflow: hidden;
+      padding-left: 5vw;
+      padding-right: 5vw;
+    }
+
+    body.lang-indic .hero-heading {
+      font-size: 5.5vw;
+      line-height: 1.45;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      width: 100%;
+      max-width: 100%;
+      white-space: normal;
+    }
+
+    body.lang-indic .hero-sub {
+      font-size: 3.6vw;
+      line-height: 1.9;
+      max-width: 100%;
+    }
+
+    body.lang-indic .hero-badge {
+      font-size: 3vw;
+      letter-spacing: 0.04em;
+      text-align: center;
+      white-space: normal;
+      max-width: 90vw;
+    }
+
+    body.lang-indic .btn-find {
+      font-size: 3.5vw;
+      padding: 12px 24px;
+      letter-spacing: 0.01em;
+    }
+
+    body.lang-indic .section-title {
+      font-size: 5vw;
+      line-height: 1.4;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    body.lang-indic .section-label {
+      font-size: 2.8vw;
+      letter-spacing: 0.1em;
+    }
+
+    body.lang-indic .about-text p {
+      font-size: 3.8vw;
+      line-height: 2;
+    }
+
+    body.lang-indic .why-portal h3 {
+      font-size: 4.5vw;
+    }
+
+    body.lang-indic .feature-item p {
+      font-size: 3.5vw;
+      line-height: 1.8;
+    }
+
+    body.lang-indic .contact-inner .sub {
+      font-size: 3.6vw;
+    }
+
+    body.lang-indic .form-group label {
+      font-size: 3vw;
+      letter-spacing: 0.04em;
+    }
+
+    body.lang-indic .btn-submit {
+      font-size: 3.8vw;
+      letter-spacing: 0.01em;
+    }
+
+    body.lang-indic .footer-brand p {
+      font-size: 3.4vw;
+      line-height: 1.9;
+    }
+
+    body.lang-indic .footer-col a {
+      font-size: 3.4vw;
+    }
+
+    body.lang-indic .footer-col h4 {
+      font-size: 3vw;
+    }
+
+    body.lang-indic .footer-bottom p {
+      font-size: 3vw;
+    }
+
+    body.lang-indic .brand-name {
+      font-size: 4.5vw;
+    }
+
+    body.lang-indic .nav-links a {
+      font-size: 3.4vw;
+      letter-spacing: 0.01em;
+    }
+
+    /* Desktop: cap vw-based sizes so they don't grow too large on wide screens */
+    @media (min-width: 900px) {
+      body.lang-indic .hero-heading    { font-size: clamp(1.6rem, 2.8vw, 3.2rem); }
+      body.lang-indic .hero-sub        { font-size: 1rem; }
+      body.lang-indic .hero-badge      { font-size: 0.72rem; }
+      body.lang-indic .btn-find        { font-size: 0.95rem; padding: 15px 36px; }
+      body.lang-indic .section-title   { font-size: clamp(1.5rem, 2.5vw, 2.6rem); }
+      body.lang-indic .section-label   { font-size: 0.68rem; }
+      body.lang-indic .about-text p    { font-size: 0.92rem; }
+      body.lang-indic .why-portal h3   { font-size: 1.25rem; }
+      body.lang-indic .feature-item p  { font-size: 0.88rem; }
+      body.lang-indic .contact-inner .sub { font-size: 0.92rem; }
+      body.lang-indic .form-group label   { font-size: 0.75rem; }
+      body.lang-indic .btn-submit         { font-size: 0.92rem; }
+      body.lang-indic .footer-brand p     { font-size: 0.85rem; }
+      body.lang-indic .footer-col a       { font-size: 0.85rem; }
+      body.lang-indic .footer-col h4      { font-size: 0.72rem; }
+      body.lang-indic .footer-bottom p    { font-size: 0.78rem; }
+      body.lang-indic .brand-name         { font-size: 1.3rem; }
+      body.lang-indic .nav-links a        { font-size: 0.85rem; }
+    }
+
+    /* ===== GSAP PREP ===== */
+    .reveal { opacity: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== LANGUAGE BAR ===== -->
+  <div class="lang-bar">
+    <label for="langSelect">🌐 Language:</label>
+    <select id="langSelect" onchange="changeLanguage(this.value)">
+      <option value="en">English</option>
+      <option value="ta">தமிழ் (Tamil)</option>
+      <option value="hi">हिंदी (Hindi)</option>
+      <option value="te">తెలుగు (Telugu)</option>
+      <option value="kn">ಕನ್ನಡ (Kannada)</option>
+      <option value="ml">മലയാളം (Malayalam)</option>
+    </select>
+  </div>
+
+  <!-- ===== NAV ===== -->
+  <nav id="mainNav">
+    <a href="#home" class="brand">
+      <!-- Plant SVG Logo -->
+      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="24" r="23" fill="rgba(61,220,132,0.12)" stroke="#3ddc84" stroke-width="1.5"/>
+        <path d="M24 36V22" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"/>
+        <path d="M24 28 C24 28, 16 26, 15 18 C15 18, 23 17, 26 24" fill="rgba(61,220,132,0.3)" stroke="#3ddc84" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M24 24 C24 24, 32 21, 34 13 C34 13, 26 13, 23 20" fill="rgba(61,220,132,0.5)" stroke="#3ddc84" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M20 36 Q24 34 28 36" stroke="#3ddc84" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">Agri<span>Nanban</span></span>
+    </a>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+ <li>
+<a href="{{ url_for('find_disease') }}" onclick="return guardFindDisease(event)">
+Find Disease
+</a>
+</li> </ul>
+
+    <div style="display:flex;align-items:center;gap:10px;">
+      <!-- User greeting (shown when logged in) -->
+      <div id="navUserGreeting" style="display:none;align-items:center;gap:7px;background:rgba(61,220,132,0.08);border:1px solid rgba(61,220,132,0.25);border-radius:50px;padding:5px 14px;font-size:0.8rem;color:var(--green);font-weight:600;">
+        <span>👤</span><span id="navGreetName"></span>
+      </div>
+      <!-- Login button (shown when logged out) -->
+      <a href="{{ url_for('login') }}" id="navLoginBtn" style="display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#06100a;border-radius:50px;padding:8px 20px;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:700;text-decoration:none;transition:all 0.3s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 24px rgba(61,220,132,0.4)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+        <span id="navLoginText">🔐 Login</span>
+      </a>
+      <!-- Logout button (shown when logged in) -->
+      <button id="navLogoutBtn" onclick="navLogout()" style="display:none;background:transparent;border:1px solid rgba(255,95,87,0.35);border-radius:50px;padding:7px 14px;color:rgba(255,95,87,0.7);font-family:'DM Sans',sans-serif;font-size:0.8rem;cursor:pointer;transition:all 0.3s;" onmouseover="this.style.borderColor='#ff5f57';this.style.color='#ff5f57'" onmouseout="this.style.borderColor='rgba(255,95,87,0.35)';this.style.color='rgba(255,95,87,0.7)'">
+        <span id="navLogoutText">Logout</span>
+      </button>
+
+      <div class="hamburger" id="hamburger" onclick="toggleNav()">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== HOME / HERO ===== -->
+  <section id="home">
+    <div class="hero-content">
+      <div class="hero-badge reveal">AI-Powered Plant Intelligence</div>
+
+      <h1 class="hero-heading reveal">
+        Every plant tells their story<br/>
+        <em>beyond disease.</em><br/>
+        Let's Uncover it.
+      </h1>
+
+      <p class="hero-sub reveal">
+        Upload a leaf photo. Our AI identifies diseases instantly, offers cures, and helps your crops thrive — from field to harvest.
+      </p>
+
+      <a href="{{ url_for('find_disease') }}" class="btn-find reveal" onclick="return guardFindDisease(event)">
+        <span>🔍 Find Disease</span>
+      </a>
+
+      <div class="hero-scroll">
+        <div class="scroll-line"></div>
+        Scroll
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section id="about">
+    <div class="about-inner">
+      <div class="about-text">
+        <p class="section-label reveal">About AgriNanban</p>
+        <h2 class="section-title reveal">Empowering farmers<br/>with intelligent care</h2>
+        <p class="reveal">
+          AgriNanban — meaning "Agricultural Friend" in Tamil — is a next-generation AI portal designed to bring precision agriculture to every farmer's fingertips. Whether you're a small-scale grower or managing vast farmlands, our platform gives you the power of expert-level plant pathology through a simple photo upload.
+        </p>
+        <p class="reveal">
+          We believe every farmer deserves smart tools. By combining deep learning with plant biology, AgriNanban detects over 50+ crop diseases across rice, cotton, tomato, banana, and more — with actionable remedies tailored to your region.
+        </p>
+        <!-- <div class="stat-row reveal">
+          <div class="stat">
+            <div class="stat-num">50+</div>
+            <div class="stat-label">Diseases Detected</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">98%</div>
+            <div class="stat-label">Accuracy Rate</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num">12k+</div>
+            <div class="stat-label">Farmers Helped</div>
+          </div>
+        </div> -->
+      </div>
+
+      <div class="why-portal reveal">
+        <h3>🌱 Why This Portal?</h3>
+        <div class="feature-item">
+          <div class="feature-icon">🤖</div>
+          <p><strong>AI Diagnosis in Seconds</strong> — No waiting for an agronomist. Upload, detect, act — all within moments.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🌍</div>
+          <p><strong>Multilingual & Accessible</strong> — Designed for farmers across Tamil Nadu and beyond, in their native language.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">💊</div>
+          <p><strong>Remedy Recommendations</strong> — Organic and chemical treatment options with dosage instructions.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">📊</div>
+          <p><strong>Disease Trend Analytics</strong> — Regional disease heatmaps to help farmers prepare in advance.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">📱</div>
+          <p><strong>Works on Any Device</strong> — Mobile-first design so field access is never a barrier.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CONTACT ===== -->
+  <section id="contact">
+    <div class="contact-inner">
+      <p class="section-label reveal">Get In Touch</p>
+      <h2 class="section-title reveal">We'd love to<br/><em style="color:var(--green);font-style:italic;">hear from you</em></h2>
+      <p class="sub reveal">Share your suggestions, report bugs, or just say hello. Your feedback helps us grow.</p>
+
+      <form class="contact-form reveal" onsubmit="handleSubmit(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" placeholder="e.g. Ravi Kumar" required />
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+91 98765 43210" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="suggestion">Your Suggestions / Message</label>
+          <textarea id="suggestion" placeholder="Tell us how we can improve AgriNanban or share your experience…"></textarea>
+        </div>
+        <button type="submit" class="btn-submit">✉️ &nbsp;Send Message</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-name">Agri<span>Nanban</span></span>
+        <p>Your AI-powered agricultural companion. Empowering farmers with intelligent plant disease detection for a healthier, more productive harvest.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Navigate</h4>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="{{ url_for('find_disease') }}">Detect Disease</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="#">Crop Library</a></li>
+          <li><a href="#">Disease Guide</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Use</a></li>
+          <li><a href="#">Cookie Policy</a></li>
+          <li><a href="#">Disclaimer</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2025 AgriNanban. Built with 💚 for Indian Farmers.</p>
+      <div class="social-links">
+        <a href="#" title="Twitter">𝕏</a>
+        <a href="#" title="Facebook">f</a>
+        <a href="#" title="Instagram">◎</a>
+        <a href="#" title="YouTube">▶</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Back to Top -->
+  <button id="backTop" onclick="scrollToTop()" title="Back to top">↑</button>
+
+  <script>
+    // ===== GSAP ANIMATIONS =====
+    gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+
+    // Hero staggered entrance
+    gsap.fromTo('.hero-badge', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9, delay: 0.3, ease: 'power3.out' });
+    gsap.fromTo('.hero-heading', { opacity: 0, y: 60, skewY: 2 }, { opacity: 1, y: 0, skewY: 0, duration: 1.1, delay: 0.55, ease: 'expo.out' });
+    gsap.fromTo('.hero-sub',    { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9, delay: 0.85, ease: 'power3.out' });
+    gsap.fromTo('.btn-find',    { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.7, delay: 1.1, ease: 'back.out(1.7)' });
+
+    // Scroll reveal for .reveal elements (excluding those already animated above)
+    gsap.utils.toArray('section .reveal').forEach(el => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 50 },
+        {
+          opacity: 1, y: 0, duration: 0.85, ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 88%',
+            toggleActions: 'play none none none'
+          }
+        }
+      );
+    });
+
+    // Stat number counter animation
+    document.querySelectorAll('.stat-num').forEach(el => {
+      const raw = el.textContent;
+      const num = parseFloat(raw.replace(/[^0-9.]/g, ''));
+      const suffix = raw.replace(/[0-9.]/g, '');
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 90%',
+        onEnter: () => {
+          gsap.fromTo({ val: 0 }, { val: num, duration: 1.8, ease: 'power2.out',
+            onUpdate: function() { el.textContent = Math.round(this.targets()[0].val) + suffix; }
+          });
+        }
+      });
+    });
+
+    // ===== FULL i18n TRANSLATION SYSTEM =====
+    const translations = {
+      en: {
+        pageTitle: "AgriNanban – AI Plant Disease Detection",
+        langLabel: "🌐 Language:",
+        navHome: "Home", navAbout: "About", navContact: "Contact", navFind: "Find Disease",
+        heroBadge: "AI-Powered Plant Intelligence",
+        heroLine1: "Every plant tells their story",
+        heroLine2: "beyond disease.",
+        heroLine3: "Let's Uncover it.",
+        heroSub: "Upload a leaf photo. Our AI identifies diseases instantly, offers cures, and helps your crops thrive — from field to harvest.",
+        btnFind: "🔍 Find Disease",
+        heroScroll: "Scroll",
+        aboutLabel: "About AgriNanban",
+        aboutTitle: "Empowering farmers<br/>with intelligent care",
+        aboutP1: "AgriNanban — meaning \"Agricultural Friend\" in Tamil — is a next-generation AI portal designed to bring precision agriculture to every farmer's fingertips. Whether you're a small-scale grower or managing vast farmlands, our platform gives you the power of expert-level plant pathology through a simple photo upload.",
+        aboutP2: "We believe every farmer deserves smart tools. By combining deep learning with plant biology, AgriNanban detects over 50+ crop diseases across rice, cotton, tomato, banana, and more — with actionable remedies tailored to your region.",
+        whyTitle: "🌱 Why This Portal?",
+        f1Title: "AI Diagnosis in Seconds", f1Desc: "No waiting for an agronomist. Upload, detect, act — all within moments.",
+        f2Title: "Multilingual & Accessible", f2Desc: "Designed for farmers across Tamil Nadu and beyond, in their native language.",
+        f3Title: "Remedy Recommendations", f3Desc: "Organic and chemical treatment options with dosage instructions.",
+        f4Title: "Disease Trend Analytics", f4Desc: "Regional disease heatmaps to help farmers prepare in advance.",
+        f5Title: "Works on Any Device", f5Desc: "Mobile-first design so field access is never a barrier.",
+        contactLabel: "Get In Touch",
+        contactTitle: "We'd love to<br/><em style='color:var(--green);font-style:italic;'>hear from you</em>",
+        contactSub: "Share your suggestions, report bugs, or just say hello. Your feedback helps us grow.",
+        labelName: "Full Name", phName: "e.g. Ravi Kumar",
+        labelPhone: "Phone Number", phPhone: "+91 98765 43210",
+        labelEmail: "Email Address", phEmail: "you@example.com",
+        labelMsg: "Your Suggestions / Message", phMsg: "Tell us how we can improve AgriNanban or share your experience…",
+        btnSend: "✉️ &nbsp;Send Message", btnSent: "✅ Message Sent!",
+        footerDesc: "Your AI-powered agricultural companion. Empowering farmers with intelligent plant disease detection for a healthier, more productive harvest.",
+        footNav: "Navigate", footRes: "Resources", footLegal: "Legal",
+        fHome: "Home", fAbout: "About", fContact: "Contact", fDetect: "Detect Disease",
+        fCrop: "Crop Library", fDisease: "Disease Guide", fBlog: "Blog", fFaq: "FAQ",
+        fPrivacy: "Privacy Policy", fTerms: "Terms of Use", fCookie: "Cookie Policy", fDisclaimer: "Disclaimer",
+        footerCopy: "© 2025 AgriNanban. Built with 💚 for Indian Farmers.",
+        backTop: "↑"
+      },
+      ta: {
+        pageTitle: "அக்ரிநண்பன் – AI தாவர நோய் கண்டறிதல்",
+        langLabel: "🌐 மொழி:",
+        navHome: "முகப்பு", navAbout: "பற்றி", navContact: "தொடர்பு", navFind: "நோய் கண்டறி",
+        heroBadge: "AI-இயங்கும் தாவர நுண்ணறிவு",
+        heroLine1: "ஒவ்வொரு தாவரமும் தன் கதையை சொல்கிறது",
+        heroLine2: "நோய்க்கு அப்பால்.",
+        heroLine3: "நாம் அதை வெளிப்படுத்துவோம்.",
+        heroSub: "இலை புகைப்படத்தை பதிவேற்றவும். எங்கள் AI நோய்களை உடனடியாக கண்டறிந்து, மருத்துவம் வழங்கி, உங்கள் பயிரை வளர உதவுகிறது.",
+        btnFind: "🔍 நோய் கண்டறி",
+        heroScroll: "கீழே உருட்டு",
+        aboutLabel: "அக்ரிநண்பன் பற்றி",
+        aboutTitle: "விவசாயிகளை வலிமைப்படுத்துகிறோம்<br/>நுண்ணறிவு மூலம்",
+        aboutP1: "அக்ரிநண்பன் — தமிழில் \"விவசாய நண்பன்\" என்று பொருள் — ஒவ்வொரு விவசாயியின் விரல் நுனியிலும் துல்லியமான வேளாண்மையை கொண்டு வர வடிவமைக்கப்பட்ட அடுத்த தலைமுறை AI போர்டல். ஒரு சிறிய விவசாயியாக இருந்தாலும் அல்லது பெரிய நிலங்களை நிர்வகித்தாலும், நம் தளம் ஒரு எளிய புகைப்படம் பதிவேற்றல் மூலம் நிபுணர் நிலை தாவர நோயியல் சக்தியை வழங்குகிறது.",
+        aboutP2: "ஒவ்வொரு விவசாயியும் புத்திசாலி கருவிகளை பெற வேண்டும் என்று நம்புகிறோம். ஆழமான கற்றல் மற்றும் தாவர உயிரியலை இணைத்து, அக்ரிநண்பன் அரிசி, பருத்தி, தக்காளி, வாழை மற்றும் பலவற்றில் 50+ பயிர் நோய்களை கண்டறிகிறது.",
+        whyTitle: "🌱 இந்த போர்டல் ஏன்?",
+        f1Title: "நொடியில் AI நோய் கண்டறிதல்", f1Desc: "வேளாண் நிபுணருக்காக காத்திருக்க வேண்டாம். பதிவேற்று, கண்டறி, செயல்படு — அனைத்தும் ஒரே நிமிடத்தில்.",
+        f2Title: "பல மொழி & அணுகக்கூடியது", f2Desc: "தமிழ்நாடு மற்றும் அதற்கு அப்பால் உள்ள விவசாயிகளுக்காக, அவர்கள் தாய்மொழியில் வடிவமைக்கப்பட்டுள்ளது.",
+        f3Title: "மருந்து பரிந்துரைகள்", f3Desc: "மருந்தளவு வழிமுறைகளுடன் கரிம மற்றும் ரசாயன சிகிச்சை விருப்பங்கள்.",
+        f4Title: "நோய் போக்கு பகுப்பாய்வு", f4Desc: "விவசாயிகள் முன்கூட்டியே தயாராக உதவும் பிராந்திய நோய் வரைபடங்கள்.",
+        f5Title: "எந்த சாதனத்திலும் இயங்கும்", f5Desc: "கள அணுகல் ஒருபோதும் தடையாக இல்லாதவாறு மொபைல்-முதல் வடிவமைப்பு.",
+        contactLabel: "தொடர்பு கொள்ளுங்கள்",
+        contactTitle: "நாங்கள் உங்களிடமிருந்து<br/><em style='color:var(--green);font-style:italic;'>கேட்க விரும்புகிறோம்</em>",
+        contactSub: "உங்கள் ஆலோசனைகளை பகிர்ந்து கொள்ளுங்கள், பிழைகளை தெரிவியுங்கள், அல்லது வணக்கம் சொல்லுங்கள். உங்கள் கருத்து எங்களை வளர உதவுகிறது.",
+        labelName: "முழு பெயர்", phName: "உ.தா. ரவி குமார்",
+        labelPhone: "தொலைபேசி எண்", phPhone: "+91 98765 43210",
+        labelEmail: "மின்னஞ்சல் முகவரி", phEmail: "neenga@example.com",
+        labelMsg: "உங்கள் ஆலோசனைகள் / செய்தி", phMsg: "அக்ரிநண்பனை எவ்வாறு மேம்படுத்தலாம் என்று சொல்லுங்கள்...",
+        btnSend: "✉️ &nbsp;செய்தி அனுப்பு", btnSent: "✅ செய்தி அனுப்பப்பட்டது!",
+        footerDesc: "உங்கள் AI-இயங்கும் வேளாண் துணை. ஆரோக்கியமான, அதிக உற்பத்தி கொண்ட அறுவடைக்கு நுண்ணறிவு தாவர நோய் கண்டறிதல் மூலம் விவசாயிகளை வலிமைப்படுத்துகிறது.",
+        footNav: "வழிசெலுத்து", footRes: "வளங்கள்", footLegal: "சட்ட விதிகள்",
+        fHome: "முகப்பு", fAbout: "பற்றி", fContact: "தொடர்பு", fDetect: "நோய் கண்டறி",
+        fCrop: "பயிர் நூலகம்", fDisease: "நோய் வழிகாட்டி", fBlog: "வலைப்பதிவு", fFaq: "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+        fPrivacy: "தனியுரிமை கொள்கை", fTerms: "பயன்பாட்டு விதிமுறைகள்", fCookie: "குக்கீ கொள்கை", fDisclaimer: "மறுப்பு",
+        footerCopy: "© 2025 அக்ரிநண்பன். இந்திய விவசாயிகளுக்காக 💚 உடன் கட்டமைக்கப்பட்டது.",
+        backTop: "↑"
+      },
+      hi: {
+        pageTitle: "एग्रीनानबन – AI पौधा रोग पहचान",
+        langLabel: "🌐 भाषा:",
+        navHome: "होम", navAbout: "हमारे बारे में", navContact: "संपर्क", navFind: "रोग खोजें",
+        heroBadge: "AI-संचालित पौधा बुद्धिमत्ता",
+        heroLine1: "हर पौधा अपनी कहानी कहता है",
+        heroLine2: "बीमारी से परे।",
+        heroLine3: "आइए इसे उजागर करें।",
+        heroSub: "पत्ते की फोटो अपलोड करें। हमारा AI तुरंत रोगों की पहचान करता है, उपचार प्रदान करता है, और आपकी फसल को खेत से फसल तक पनपने में मदद करता है।",
+        btnFind: "🔍 रोग खोजें",
+        heroScroll: "स्क्रॉल करें",
+        aboutLabel: "एग्रीनानबन के बारे में",
+        aboutTitle: "किसानों को सशक्त बनाना<br/>बुद्धिमान देखभाल के साथ",
+        aboutP1: "एग्रीनानबन — तमिल में \"कृषि मित्र\" का अर्थ — एक अगली पीढ़ी का AI पोर्टल है जो हर किसान की उंगलियों पर सटीक कृषि लाने के लिए डिज़ाइन किया गया है। चाहे आप एक छोटे किसान हों या विशाल खेतों का प्रबंधन करते हों, हमारा प्लेटफ़ॉर्म एक सरल फोटो अपलोड के माध्यम से विशेषज्ञ स्तर की पादप विकृति विज्ञान की शक्ति देता है।",
+        aboutP2: "हम मानते हैं कि हर किसान स्मार्ट उपकरणों का हकदार है। गहरी शिक्षा और पादप जीव विज्ञान को मिलाकर, एग्रीनानबन चावल, कपास, टमाटर, केला और अधिक में 50+ फसल रोगों का पता लगाता है।",
+        whyTitle: "🌱 यह पोर्टल क्यों?",
+        f1Title: "सेकंडों में AI निदान", f1Desc: "कृषि विशेषज्ञ का इंतजार नहीं। अपलोड करें, पहचानें, कार्य करें — सब कुछ पलभर में।",
+        f2Title: "बहुभाषी और सुलभ", f2Desc: "तमिलनाडु और उससे परे के किसानों के लिए, उनकी मातृभाषा में डिज़ाइन किया गया।",
+        f3Title: "उपचार की सिफारिशें", f3Desc: "खुराक निर्देशों के साथ जैविक और रासायनिक उपचार विकल्प।",
+        f4Title: "रोग प्रवृत्ति विश्लेषण", f4Desc: "किसानों को पहले से तैयार करने में मदद करने के लिए क्षेत्रीय रोग हीटमैप।",
+        f5Title: "किसी भी डिवाइस पर काम करता है", f5Desc: "मोबाइल-फर्स्ट डिज़ाइन ताकि फील्ड एक्सेस कभी बाधा न बने।",
+        contactLabel: "संपर्क करें",
+        contactTitle: "हम आपसे<br/><em style='color:var(--green);font-style:italic;'>सुनना पसंद करेंगे</em>",
+        contactSub: "अपने सुझाव साझा करें, बग रिपोर्ट करें, या बस नमस्ते कहें। आपकी प्रतिक्रिया हमें बढ़ने में मदद करती है।",
+        labelName: "पूरा नाम", phName: "उदा. रवि कुमार",
+        labelPhone: "फ़ोन नंबर", phPhone: "+91 98765 43210",
+        labelEmail: "ईमेल पता", phEmail: "aap@example.com",
+        labelMsg: "आपके सुझाव / संदेश", phMsg: "हमें बताएं कि हम एग्रीनानबन को कैसे बेहतर बना सकते हैं...",
+        btnSend: "✉️ &nbsp;संदेश भेजें", btnSent: "✅ संदेश भेजा गया!",
+        footerDesc: "आपका AI-संचालित कृषि साथी। स्वस्थ, अधिक उत्पादक फसल के लिए बुद्धिमान पौधा रोग पहचान के साथ किसानों को सशक्त बनाना।",
+        footNav: "नेविगेट करें", footRes: "संसाधन", footLegal: "कानूनी",
+        fHome: "होम", fAbout: "हमारे बारे में", fContact: "संपर्क", fDetect: "रोग पहचानें",
+        fCrop: "फसल पुस्तकालय", fDisease: "रोग मार्गदर्शिका", fBlog: "ब्लॉग", fFaq: "अक्सर पूछे जाने वाले प्रश्न",
+        fPrivacy: "गोपनीयता नीति", fTerms: "उपयोग की शर्तें", fCookie: "कुकी नीति", fDisclaimer: "अस्वीकरण",
+        footerCopy: "© 2025 एग्रीनानबन। भारतीय किसानों के लिए 💚 के साथ बनाया गया।",
+        backTop: "↑"
+      },
+      te: {
+        pageTitle: "అగ్రినాన్బన్ – AI మొక్క వ్యాధి గుర్తింపు",
+        langLabel: "🌐 భాష:",
+        navHome: "హోమ్", navAbout: "మా గురించి", navContact: "సంప్రదించండి", navFind: "వ్యాధి కనుగొనండి",
+        heroBadge: "AI-ఆధారిత మొక్క తెలివి",
+        heroLine1: "ప్రతి మొక్క తన కథను చెప్తుంది",
+        heroLine2: "వ్యాధికి మించి.",
+        heroLine3: "దాన్ని వెలుగులోకి తెద్దాం.",
+        heroSub: "ఆకు ఫోటో అప్‌లోడ్ చేయండి. మా AI వ్యాధులను తక్షణమే గుర్తించి, నివారణలు అందించి, మీ పంటలు పెరగడంలో సహాయపడుతుంది.",
+        btnFind: "🔍 వ్యాధి కనుగొనండి",
+        heroScroll: "స్క్రోల్ చేయండి",
+        aboutLabel: "అగ్రినాన్బన్ గురించి",
+        aboutTitle: "రైతులను సాధికారులు చేయడం<br/>తెలివైన సంరక్షణతో",
+        aboutP1: "అగ్రినాన్బన్ — తమిళంలో \"వ్యవసాయ మిత్రుడు\" అని అర్థం — ప్రతి రైతు వేళ్ళ చివరలో ఖచ్చితమైన వ్యవసాయాన్ని తీసుకురావడానికి రూపొందించిన తదుపరి తరం AI పోర్టల్.",
+        aboutP2: "ప్రతి రైతూ స్మార్ట్ సాధనాలకు అర్హులని మేము నమ్ముతున్నాము. లోతైన అభ్యాసం మరియు మొక్కల జీవశాస్త్రాన్ని మిళితం చేసి, అగ్రినాన్బన్ వరి, పత్తి, టొమాటో, అరటి మరియు ఇంకా చాలా పంటలలో 50+ వ్యాధులను గుర్తిస్తుంది.",
+        whyTitle: "🌱 ఈ పోర్టల్ ఎందుకు?",
+        f1Title: "సెకన్లలో AI నిర్ధారణ", f1Desc: "వ్యవసాయ నిపుణుడి కోసం వేచి ఉండాల్సిన అవసరం లేదు. అప్‌లోడ్ చేయండి, గుర్తించండి, చర్య తీసుకోండి.",
+        f2Title: "బహుభాషా & అందుబాటులో", f2Desc: "తమిళనాడు మరియు అంతటా రైతుల కోసం, వారి మాతృభాషలో రూపొందించబడింది.",
+        f3Title: "నివారణ సిఫారసులు", f3Desc: "మోతాదు సూచనలతో సేంద్రీయ మరియు రసాయన చికిత్స ఎంపికలు.",
+        f4Title: "వ్యాధి ధోరణి విశ్లేషణ", f4Desc: "రైతులు ముందుగా సన్నద్ధం కావడానికి సహాయపడే ప్రాంతీయ వ్యాధి హీట్‌మ్యాప్‌లు.",
+        f5Title: "ఏ పరికరంలోనైనా పనిచేస్తుంది", f5Desc: "క్షేత్ర ప్రాప్యత ఎప్పుడూ అడ్డంకి కాకుండా మొబైల్-ఫస్ట్ డిజైన్.",
+        contactLabel: "సంప్రదించండి",
+        contactTitle: "మీ నుండి<br/><em style='color:var(--green);font-style:italic;'>వినాలని ఉంది</em>",
+        contactSub: "మీ సూచనలు పంచుకోండి, బగ్‌లు నివేదించండి, లేదా హలో చెప్పండి. మీ అభిప్రాయం మాకు ఎదగడానికి సహాయపడుతుంది.",
+        labelName: "పూర్తి పేరు", phName: "ఉదా. రవి కుమార్",
+        labelPhone: "ఫోన్ నంబర్", phPhone: "+91 98765 43210",
+        labelEmail: "ఇమెయిల్ చిరునామా", phEmail: "meeru@example.com",
+        labelMsg: "మీ సూచనలు / సందేశం", phMsg: "అగ్రినాన్బన్‌ని ఎలా మెరుగుపరచవచ్చో చెప్పండి...",
+        btnSend: "✉️ &nbsp;సందేశం పంపండి", btnSent: "✅ సందేశం పంపబడింది!",
+        footerDesc: "మీ AI-ఆధారిత వ్యవసాయ తోడు. ఆరోగ్యకరమైన, అధిక ఉత్పత్తి పంటకు తెలివైన మొక్క వ్యాధి గుర్తింపుతో రైతులను సాధికారులు చేయడం.",
+        footNav: "నావిగేట్", footRes: "వనరులు", footLegal: "చట్టపరమైన",
+        fHome: "హోమ్", fAbout: "మా గురించి", fContact: "సంప్రదించండి", fDetect: "వ్యాధి గుర్తించండి",
+        fCrop: "పంట లైబ్రరీ", fDisease: "వ్యాధి గైడ్", fBlog: "బ్లాగ్", fFaq: "తరచుగా అడిగే ప్రశ్నలు",
+        fPrivacy: "గోప్యతా విధానం", fTerms: "వినియోగ నిబంధనలు", fCookie: "కుకీ విధానం", fDisclaimer: "నిరాకరణ",
+        footerCopy: "© 2025 అగ్రినాన్బన్. భారతీయ రైతుల కోసం 💚తో నిర్మించబడింది.",
+        backTop: "↑"
+      },
+      kn: {
+        pageTitle: "ಅಗ್ರಿನಾನ್ಬನ್ – AI ಸಸ್ಯ ರೋಗ ಪತ್ತೆ",
+        langLabel: "🌐 ಭಾಷೆ:",
+        navHome: "ಮುಖಪುಟ", navAbout: "ನಮ್ಮ ಬಗ್ಗೆ", navContact: "ಸಂಪರ್ಕ", navFind: "ರೋಗ ಹುಡುಕಿ",
+        heroBadge: "AI-ಚಾಲಿತ ಸಸ್ಯ ಬುದ್ಧಿಮತ್ತೆ",
+        heroLine1: "ಪ್ರತಿ ಸಸ್ಯವೂ ತನ್ನ ಕಥೆ ಹೇಳುತ್ತದೆ",
+        heroLine2: "ರೋಗದ ಆಚೆ.",
+        heroLine3: "ಅದನ್ನು ಬಹಿರಂಗಪಡಿಸೋಣ.",
+        heroSub: "ಎಲೆಯ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ನಮ್ಮ AI ರೋಗಗಳನ್ನು ತಕ್ಷಣ ಗುರುತಿಸಿ, ಚಿಕಿತ್ಸೆ ನೀಡಿ, ನಿಮ್ಮ ಬೆಳೆ ಬೆಳೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+        btnFind: "🔍 ರೋಗ ಹುಡುಕಿ",
+        heroScroll: "ಸ್ಕ್ರಾಲ್ ಮಾಡಿ",
+        aboutLabel: "ಅಗ್ರಿನಾನ್ಬನ್ ಬಗ್ಗೆ",
+        aboutTitle: "ರೈತರನ್ನು ಸಬಲೀಕರಣಗೊಳಿಸುವುದು<br/>ಬುದ್ಧಿವಂತ ಆರೈಕೆಯೊಂದಿಗೆ",
+        aboutP1: "ಅಗ್ರಿನಾನ್ಬನ್ — ತಮಿಳಿನಲ್ಲಿ \"ಕೃಷಿ ಮಿತ್ರ\" ಎಂದರ್ಥ — ಪ್ರತಿ ರೈತನ ಬೆರಳ ತುದಿಗೆ ನಿಖರ ಕೃಷಿಯನ್ನು ತರಲು ವಿನ್ಯಾಸಗೊಳಿಸಲಾದ ಮುಂದಿನ ತಲೆಮಾರಿನ AI ಪೋರ್ಟಲ್.",
+        aboutP2: "ಪ್ರತಿ ರೈತರಿಗೂ ಸ್ಮಾರ್ಟ್ ಉಪಕರಣಗಳ ಅರ್ಹತೆ ಇದೆ ಎಂದು ನಾವು ನಂಬುತ್ತೇವೆ. ಅಗ್ರಿನಾನ್ಬನ್ ಭತ್ತ, ಹತ್ತಿ, ಟೊಮೇಟೊ, ಬಾಳೆ ಮತ್ತು ಇನ್ನಷ್ಟು ಬೆಳೆಗಳಲ್ಲಿ 50+ ರೋಗಗಳನ್ನು ಪತ್ತೆ ಮಾಡುತ್ತದೆ.",
+        whyTitle: "🌱 ಈ ಪೋರ್ಟಲ್ ಏಕೆ?",
+        f1Title: "ಸೆಕೆಂಡುಗಳಲ್ಲಿ AI ರೋಗನಿರ್ಣಯ", f1Desc: "ಕೃಷಿ ತಜ್ಞರಿಗಾಗಿ ಕಾಯಬೇಕಿಲ್ಲ. ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಪತ್ತೆ ಮಾಡಿ, ಕ್ರಮ ತೆಗೆದುಕೊಳ್ಳಿ.",
+        f2Title: "ಬಹುಭಾಷಾ & ಪ್ರವೇಶಯೋಗ್ಯ", f2Desc: "ತಮಿಳುನಾಡು ಮತ್ತು ಇತರೆಡೆಯ ರೈತರಿಗಾಗಿ, ಅವರ ಮಾತೃಭಾಷೆಯಲ್ಲಿ ವಿನ್ಯಾಸಗೊಳಿಸಲಾಗಿದೆ.",
+        f3Title: "ಪರಿಹಾರ ಶಿಫಾರಸುಗಳು", f3Desc: "ಮೋತಾದು ಸೂಚನೆಗಳೊಂದಿಗೆ ಸಾವಯವ ಮತ್ತು ರಾಸಾಯನಿಕ ಚಿಕಿತ್ಸಾ ಆಯ್ಕೆಗಳು.",
+        f4Title: "ರೋಗ ಪ್ರವೃತ್ತಿ ವಿಶ್ಲೇಷಣೆ", f4Desc: "ರೈತರು ಮುಂಚಿತವಾಗಿ ಸಿದ್ಧರಾಗಲು ಸಹಾಯ ಮಾಡಲು ಪ್ರಾದೇಶಿಕ ರೋಗ ಹೀಟ್‌ಮ್ಯಾಪ್‌ಗಳು.",
+        f5Title: "ಯಾವುದೇ ಸಾಧನದಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ", f5Desc: "ಕ್ಷೇತ್ರ ಪ್ರವೇಶ ಎಂದಿಗೂ ತಡೆಯಾಗದಂತೆ ಮೊಬೈಲ್-ಮೊದಲ ವಿನ್ಯಾಸ.",
+        contactLabel: "ಸಂಪರ್ಕಿಸಿ",
+        contactTitle: "ನಿಮ್ಮಿಂದ<br/><em style='color:var(--green);font-style:italic;'>ಕೇಳಲು ಇಷ್ಟಪಡುತ್ತೇವೆ</em>",
+        contactSub: "ನಿಮ್ಮ ಸಲಹೆಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ, ದೋಷಗಳನ್ನು ವರದಿ ಮಾಡಿ, ಅಥವಾ ಹಲೋ ಹೇಳಿ. ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆ ನಮಗೆ ಬೆಳೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+        labelName: "ಪೂರ್ಣ ಹೆಸರು", phName: "ಉದಾ. ರವಿ ಕುಮಾರ್",
+        labelPhone: "ಫೋನ್ ಸಂಖ್ಯೆ", phPhone: "+91 98765 43210",
+        labelEmail: "ಇಮೇಲ್ ವಿಳಾಸ", phEmail: "neevu@example.com",
+        labelMsg: "ನಿಮ್ಮ ಸಲಹೆಗಳು / ಸಂದೇಶ", phMsg: "ಅಗ್ರಿನಾನ್ಬನ್ ಅನ್ನು ಹೇಗೆ ಸುಧಾರಿಸಬಹುದು ಎಂದು ಹೇಳಿ...",
+        btnSend: "✉️ &nbsp;ಸಂದೇಶ ಕಳುಹಿಸಿ", btnSent: "✅ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ!",
+        footerDesc: "ನಿಮ್ಮ AI-ಚಾಲಿತ ಕೃಷಿ ಸಂಗಾತಿ. ಆರೋಗ್ಯಕರ, ಹೆಚ್ಚು ಉತ್ಪಾದಕ ಫಸಲಿಗಾಗಿ ಬುದ್ಧಿವಂತ ಸಸ್ಯ ರೋಗ ಪತ್ತೆಯ ಮೂಲಕ ರೈತರನ್ನು ಸಬಲೀಕರಣಗೊಳಿಸುವುದು.",
+        footNav: "ನ್ಯಾವಿಗೇಟ್", footRes: "ಸಂಪನ್ಮೂಲಗಳು", footLegal: "ಕಾನೂನು",
+        fHome: "ಮುಖಪುಟ", fAbout: "ನಮ್ಮ ಬಗ್ಗೆ", fContact: "ಸಂಪರ್ಕ", fDetect: "ರೋಗ ಪತ್ತೆ ಮಾಡಿ",
+        fCrop: "ಬೆಳೆ ಗ್ರಂಥಾಲಯ", fDisease: "ರೋಗ ಮಾರ್ಗದರ್ಶಿ", fBlog: "ಬ್ಲಾಗ್", fFaq: "ಪದೇ ಪದೇ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು",
+        fPrivacy: "ಗೌಪ್ಯತಾ ನೀತಿ", fTerms: "ಬಳಕೆಯ ನಿಯಮಗಳು", fCookie: "ಕುಕೀ ನೀತಿ", fDisclaimer: "ಹಕ್ಕು ನಿರಾಕರಣೆ",
+        footerCopy: "© 2025 ಅಗ್ರಿನಾನ್ಬನ್. ಭಾರತೀಯ ರೈತರಿಗಾಗಿ 💚 ನಿಂದ ನಿರ್ಮಿಸಲಾಗಿದೆ.",
+        backTop: "↑"
+      },
+      ml: {
+        pageTitle: "അഗ്രിനാൻബൻ – AI സസ്യ രോഗ കണ്ടെത്തൽ",
+        langLabel: "🌐 ഭാഷ:",
+        navHome: "ഹോം", navAbout: "ഞങ്ങളെ കുറിച്ച്", navContact: "ബന്ധപ്പെടുക", navFind: "രോഗം കണ്ടെത്തുക",
+        heroBadge: "AI-ശക്തിപ്പെടുത്തിയ സസ്യ ബുദ്ധി",
+        heroLine1: "ഓരോ സസ്യവും അതിന്റെ കഥ പറയുന്നു",
+        heroLine2: "രോഗത്തിനപ്പുറം.",
+        heroLine3: "നമുക്കത് വെളിപ്പെടുത്താം.",
+        heroSub: "ഇലയുടെ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യൂ. ഞങ്ങളുടെ AI ഉടനടി രോഗങ്ങൾ തിരിച്ചറിഞ്ഞ്, ചികിത്സ നൽകി, നിങ്ങളുടെ വിളകൾ വളരാൻ സഹായിക്കുന്നു.",
+        btnFind: "🔍 രോഗം കണ്ടെത്തുക",
+        heroScroll: "സ്ക്രോൾ ചെയ്യുക",
+        aboutLabel: "അഗ്രിനാൻബനെ കുറിച്ച്",
+        aboutTitle: "കർഷകരെ ശക്തിപ്പെടുത്തുന്നു<br/>ബുദ്ധിമാനായ പരിചരണത്തോടെ",
+        aboutP1: "അഗ്രിനാൻബൻ — തമിഴിൽ \"കൃഷി സ്നേഹിതൻ\" എന്നർഥം — ഓരോ കർഷകന്റെ വിരൽത്തുമ്പിൽ കൃത്യതയുള്ള കൃഷി കൊണ്ടുവരാൻ രൂപകൽപ്പന ചെയ്ത അടുത്ത തലമുറ AI പോർട്ടൽ.",
+        aboutP2: "ഓരോ കർഷകനും സ്മാർട്ട് ഉപകരണങ്ങൾ അർഹിക്കുന്നു എന്ന് ഞങ്ങൾ വിശ്വസിക്കുന്നു. അഗ്രിനാൻബൻ അരി, പരുത്തി, തക്കാളി, വാഴ എന്നിവയിൽ 50+ വിള രോഗങ്ങൾ കണ്ടെത്തുന്നു.",
+        whyTitle: "🌱 ഈ പോർട്ടൽ എന്തുകൊണ്ട്?",
+        f1Title: "സെക്കൻഡുകളിൽ AI രോഗനിർണ്ണയം", f1Desc: "കൃഷി വിദഗ്ധനായി കാത്തിരിക്കേണ്ടതില്ല. അപ്‌ലോഡ് ചെയ്യൂ, കണ്ടെത്തൂ, നടപടി എടുക്കൂ.",
+        f2Title: "ബഹുഭാഷ & ആക്‌സസ് ചെയ്യാവുന്നത്", f2Desc: "തമിഴ്‌നാട്ടിലും അതിനപ്പുറവുമുള്ള കർഷകർക്കായി, അവരുടെ മാതൃഭാഷയിൽ രൂപകൽപ്പന ചെയ്തത്.",
+        f3Title: "ചികിത്സ ശുപാർശകൾ", f3Desc: "ഡോസ് നിർദ്ദേശങ്ങളോടെ ജൈവ, രാസ ചികിത്സ ഓപ്ഷനുകൾ.",
+        f4Title: "രോഗ പ്രവണത വിശകലനം", f4Desc: "കർഷകർ മുൻകൂട്ടി തയ്യാറാകാൻ സഹായിക്കുന്ന പ്രാദേശിക രോഗ ഹീറ്റ്‌മാപ്പുകൾ.",
+        f5Title: "ഏത് ഉപകരണത്തിലും പ്രവർത്തിക്കുന്നു", f5Desc: "ഫീൽഡ് ആക്‌സസ് ഒരിക്കലും തടസ്സമാകാതെ മൊബൈൽ-ഫസ്റ്റ് ഡിസൈൻ.",
+        contactLabel: "ബന്ധപ്പെടുക",
+        contactTitle: "നിങ്ങളിൽ നിന്ന്<br/><em style='color:var(--green);font-style:italic;'>കേൾക്കാൻ ഇഷ്ടമാണ്</em>",
+        contactSub: "നിങ്ങളുടെ നിർദ്ദേശങ്ങൾ പങ്കിടൂ, ബഗുകൾ റിപ്പോർട്ട് ചെയ്യൂ, അല്ലെങ്കിൽ ഹലോ പറയൂ. നിങ്ങളുടെ ഫീഡ്ബാക്ക് ഞങ്ങൾക്ക് വളരാൻ സഹായിക്കുന്നു.",
+        labelName: "പൂർണ്ണ നാമം", phName: "ഉദാ. രവി കുമാർ",
+        labelPhone: "ഫോൺ നമ്പർ", phPhone: "+91 98765 43210",
+        labelEmail: "ഇമെയിൽ വിലാസം", phEmail: "ningal@example.com",
+        labelMsg: "നിങ്ങളുടെ നിർദ്ദേശങ്ങൾ / സന്ദേശം", phMsg: "അഗ്രിനാൻബൻ എങ്ങനെ മെച്ചപ്പെടുത്താമെന്ന് പറയൂ...",
+        btnSend: "✉️ &nbsp;സന്ദേശം അയക്കുക", btnSent: "✅ സന്ദേശം അയച്ചു!",
+        footerDesc: "നിങ്ങളുടെ AI-ശക്തിപ്പെടുത്തിയ കൃഷി കൂട്ടാളി. ആരോഗ്യകരവും കൂടുതൽ ഉൽപ്പാദനക്ഷമവുമായ വിളവെടുപ്പിനായി ബുദ്ധിമാനായ സസ്യ രോഗ കണ്ടെത്തലിലൂടെ കർഷകരെ ശക്തിപ്പെടുത്തുന്നു.",
+        footNav: "നാവിഗേറ്റ്", footRes: "വിഭവങ്ങൾ", footLegal: "നിയമപരം",
+        fHome: "ഹോം", fAbout: "ഞങ്ങളെ കുറിച്ച്", fContact: "ബന്ധപ്പെടുക", fDetect: "രോഗം കണ്ടെത്തുക",
+        fCrop: "വിള ലൈബ്രറി", fDisease: "രോഗ ഗൈഡ്", fBlog: "ബ്ലോഗ്", fFaq: "പതിവ് ചോദ്യങ്ങൾ",
+        fPrivacy: "സ്വകാര്യതാ നയം", fTerms: "ഉപയോഗ നിബന്ധനകൾ", fCookie: "കുക്കി നയം", fDisclaimer: "നിരാകരണം",
+        footerCopy: "© 2025 അഗ്രിനാൻബൻ. ഇന്ത്യൻ കർഷകർക്കായി 💚 ഉപയോഗിച്ച് നിർമ്മിച്ചത്.",
+        backTop: "↑"
+      }
+    };
+
+    function changeLanguage(lang) {
+      const t = translations[lang] || translations['en'];
+      document.documentElement.lang = lang;
+      document.title = t.pageTitle;
+
+      // Toggle indic font-scaling class
+      const indicLangs = ['ta','hi','te','kn','ml'];
+      document.body.classList.toggle('lang-indic', indicLangs.includes(lang));
+
+      // Lang bar label
+      const langLabel = document.querySelector('.lang-bar label');
+      if (langLabel) langLabel.textContent = t.langLabel;
+
+      // Nav links
+      const navLinks = document.querySelectorAll('.nav-links a');
+      const navKeys = ['navHome','navAbout','navContact','navFind'];
+      navLinks.forEach((a,i) => { if(navKeys[i]) a.textContent = t[navKeys[i]]; });
+
+      // Hero
+      setText('.hero-badge', t.heroBadge);
+      const hh = document.querySelector('.hero-heading');
+      if(hh) hh.innerHTML = `${t.heroLine1}<br/><em>${t.heroLine2}</em><br/>${t.heroLine3}`;
+      setText('.hero-sub', t.heroSub);
+      const btnFind = document.querySelector('.btn-find span');
+      if(btnFind) btnFind.textContent = t.btnFind;
+      const heroScroll = document.querySelector('.hero-scroll');
+      if(heroScroll) heroScroll.lastChild.textContent = ' ' + t.heroScroll;
+
+      // About
+      setText('.about-text .section-label', t.aboutLabel);
+      const at = document.querySelector('.about-text .section-title');
+      if(at) at.innerHTML = t.aboutTitle;
+      const aboutPs = document.querySelectorAll('.about-text > p:not(.section-label):not(.section-title)');
+      if(aboutPs[0]) aboutPs[0].textContent = t.aboutP1;
+      if(aboutPs[1]) aboutPs[1].textContent = t.aboutP2;
+
+      // Why portal
+      const wpH3 = document.querySelector('.why-portal h3');
+      if(wpH3) wpH3.textContent = t.whyTitle;
+      const featureItems = document.querySelectorAll('.feature-item p');
+      const fKeys = [['f1Title','f1Desc'],['f2Title','f2Desc'],['f3Title','f3Desc'],['f4Title','f4Desc'],['f5Title','f5Desc']];
+      featureItems.forEach((p,i) => {
+        if(fKeys[i]) p.innerHTML = `<strong>${t[fKeys[i][0]]}</strong> — ${t[fKeys[i][1]]}`;
+      });
+
+      // Contact
+      setText('#contact .section-label', t.contactLabel);
+      const ct = document.querySelector('#contact .section-title');
+      if(ct) ct.innerHTML = t.contactTitle;
+      setText('#contact .sub', t.contactSub);
+      setLabel('name', t.labelName); setPlaceholder('name', t.phName);
+      setLabel('phone', t.labelPhone); setPlaceholder('phone', t.phPhone);
+      setLabel('email', t.labelEmail); setPlaceholder('email', t.phEmail);
+      setLabel('suggestion', t.labelMsg); setPlaceholder('suggestion', t.phMsg);
+      const btnSubmit = document.querySelector('.btn-submit');
+      if(btnSubmit) { btnSubmit.innerHTML = t.btnSend; btnSubmit.dataset.sent = t.btnSent; }
+
+      // Footer
+      setText('.footer-brand p', t.footerDesc);
+      const footCols = document.querySelectorAll('.footer-col h4');
+      if(footCols[0]) footCols[0].textContent = t.footNav;
+      if(footCols[1]) footCols[1].textContent = t.footRes;
+      if(footCols[2]) footCols[2].textContent = t.footLegal;
+
+      const footLinks = document.querySelectorAll('.footer-col a');
+      const fLinkKeys = ['fHome','fAbout','fContact','fDetect','fCrop','fDisease','fBlog','fFaq','fPrivacy','fTerms','fCookie','fDisclaimer'];
+      footLinks.forEach((a,i) => { if(fLinkKeys[i]) a.textContent = t[fLinkKeys[i]]; });
+
+      setText('.footer-bottom > p', t.footerCopy);
+      document.getElementById('backTop').textContent = t.backTop;
+
+      // Save preference
+      localStorage.setItem('agriLang', lang);
+    }
+
+    function setText(sel, val) {
+      const el = document.querySelector(sel);
+      if(el) el.textContent = val;
+    }
+    function setLabel(id, val) {
+      const el = document.querySelector(`label[for="${id}"]`);
+      if(el) el.textContent = val;
+    }
+    function setPlaceholder(id, val) {
+      const el = document.getElementById(id);
+      if(el) el.placeholder = val;
+    }
+
+    // Restore saved language on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('agriLang') || 'en';
+      const sel = document.getElementById('langSelect');
+      if(sel) sel.value = saved;
+      if(saved !== 'en') changeLanguage(saved);
+    });
+
+    // Nav shrink on scroll
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('mainNav');
+      nav.classList.toggle('scrolled', window.scrollY > 60);
+
+      const btn = document.getElementById('backTop');
+      btn.classList.toggle('visible', window.scrollY > window.innerHeight * 0.7);
+    });
+
+    // Mobile nav
+    function toggleNav() {
+      document.getElementById('navLinks').classList.toggle('open');
+    }
+
+    // Smooth close on link click
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open'));
+    });
+
+    // Back to top
+    function scrollToTop() {
+      gsap.to(window, { duration: 1.2, scrollTo: { y: 0 }, ease: 'power3.inOut' });
+    }
+
+    // Contact form
+    function handleSubmit(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('.btn-submit');
+      const sentMsg = btn.dataset.sent || '✅ Message Sent!';
+      btn.innerHTML = sentMsg;
+      btn.style.background = '#1fa85a';
+      gsap.fromTo(btn, { scale: 0.95 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' });
+      setTimeout(() => {
+        const lang = document.getElementById('langSelect').value || 'en';
+        btn.innerHTML = (translations[lang] || translations['en']).btnSend;
+        btn.style.background = '';
+        e.target.reset();
+      }, 3000);
+    }
+
+    // Parallax-lite on hero heading
+    document.addEventListener('mousemove', (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 12;
+      const y = (e.clientY / window.innerHeight - 0.5) * 8;
+      gsap.to('.hero-heading', { x, y, duration: 0.8, ease: 'power2.out' });
+    });
+
+    // ===== AUTH FUNCTIONS =====
+
+    // Guard Find Disease — redirect to login if not logged in
+    function guardFindDisease(e) {
+  const user = JSON.parse(localStorage.getItem('agriUser') || 'null');
+  if (!user) {
+    e.preventDefault();
+    localStorage.setItem('agriLoginRedirect', 'FindDisease.html');
+    window.location.href = 'FindDisease.html';
+    return false;
+  }
+  return true;
+}
+
+    // Logout from nav
+    function navLogout() {
+      localStorage.removeItem('agriUser');
+      // Refresh nav state
+      updateNavAuthState();
+    }
+
+    // Update nav login/logout/greeting visibility
+    function updateNavAuthState() {
+      const user = JSON.parse(localStorage.getItem('agriUser') || 'null');
+      const lang = localStorage.getItem('agriLang') || 'en';
+      const logoutLabels = { en:'Logout', ta:'வெளியேறு', hi:'लॉगआउट', te:'లాగ్అవుట్', kn:'ಲಾಗ್ಔಟ್', ml:'ലോഗൗട്ട്' };
+      const loginLabels  = { en:'🔐 Login', ta:'🔐 உள்நுழை', hi:'🔐 लॉगिन', te:'🔐 లాగిన్', kn:'🔐 ಲಾಗಿನ್', ml:'🔐 ലോഗിൻ' };
+
+      if (user) {
+        const name = user.name ? user.name.split(' ')[0] : user.email.split('@')[0];
+        document.getElementById('navGreetName').textContent = name;
+        document.getElementById('navUserGreeting').style.display = 'flex';
+        document.getElementById('navLoginBtn').style.display     = 'none';
+        document.getElementById('navLogoutBtn').style.display    = 'inline-flex';
+        document.getElementById('navLogoutText').textContent     = logoutLabels[lang] || 'Logout';
+      } else {
+        document.getElementById('navUserGreeting').style.display = 'none';
+        document.getElementById('navLoginBtn').style.display     = 'inline-flex';
+        document.getElementById('navLogoutBtn').style.display    = 'none';
+        document.getElementById('navLoginText').textContent      = loginLabels[lang] || '🔐 Login';
+      }
+    }
+
+    // Run on page load
+    window.addEventListener('DOMContentLoaded', updateNavAuthState);
+    
+  </script>
+  <script>
+
+function navLogout() {
+    window.location.href = "/logout";
+}
+
+</script>
+<script>
+
+function guardFindDisease(e) {
+  const user = JSON.parse(localStorage.getItem('agriUser') || 'null');
+
+  if (!user) {
+    e.preventDefault();
+    window.location.href = '/login';
+    return false;
+  }
+  return true;
+}
+
+
+function navLogout() {
+  localStorage.removeItem('agriUser');
+  window.location.href = "/";
+}
+
+
+/* ===== SHOW MEMBER NAME ===== */
+
+window.onload = function() {
+
+  const user = JSON.parse(localStorage.getItem('agriUser') || 'null');
+
+  const greetBox = document.getElementById("navUserGreeting");
+  const greetName = document.getElementById("navGreetName");
+  const loginBtn = document.getElementById("navLoginBtn");
+  const logoutBtn = document.getElementById("navLogoutBtn");
+
+
+  if(user){
+
+      greetBox.style.display="flex";
+      greetName.innerText="Welcome " + user.name;
+
+      loginBtn.style.display="none";
+      logoutBtn.style.display="inline-block";
+
+  }
+  else{
+
+      greetBox.style.display="none";
+      loginBtn.style.display="inline-flex";
+      logoutBtn.style.display="none";
+
+  }
+
+};
+
+</script>
+</body>
+</html>

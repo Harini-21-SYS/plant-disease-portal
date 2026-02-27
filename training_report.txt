@@ -1,0 +1,6 @@
+AgriNanban Training Report
+==========================
+Classes     : ['Early_Blight', 'Healthy', 'Late_Blight']
+Val accuracy: 100.00%
+Val loss    : 0.4717
+Quick test  : 7/9
